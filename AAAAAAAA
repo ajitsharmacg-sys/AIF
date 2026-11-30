@@ -1,3 +1,12 @@
+console.log("Price Setup components:", vuejs_components);
+console.log(
+    "Notification Dialog:",
+    vuejs_components["notification-dialog"]
+);
+
+
+
+
 const lineform = document.getElementById("line_form");
 
 lineform.requestSubmit();
