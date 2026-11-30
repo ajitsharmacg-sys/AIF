@@ -1,3 +1,173 @@
+const lineform = document.getElementById("line_form");
+
+lineform.requestSubmit();
+
+if (!lineform.reportValidity()) {
+    return false;
+}
+
+
+validate_forms() {
+
+    if (this.pricelist.length != 0) {
+        this.pricelist = [];
+    }
+
+    this.validate_pricelist(this.lines);
+
+    if (!this.validate_transfer_price()) {
+        return false;
+    }
+
+    if (
+        this.selected_ticket.email_cc &&
+        this.selected_ticket.email_cc.trim() !== ""
+    ) {
+        if (!this.validate_cc_emails(this.selected_ticket)) {
+            return false;
+        }
+    }
+
+    const mainform = document.getElementById("form");
+
+    mainform.requestSubmit();
+
+    if (!mainform.reportValidity()) {
+        return false;
+    }
+
+    if (this.lines.length == 0) {
+        this.show_notification(
+            "No lines are present. Please enter at least one line."
+        );
+        return false;
+    }
+
+    // Validate all line fields using one form
+    const lineform = document.getElementById("line_form");
+
+    lineform.requestSubmit();
+
+    if (!lineform.reportValidity()) {
+        return false;
+    }
+
+    if (!this.is_date_valid_for_pricelist(this.selected_ticket)) {
+        return false;
+    }
+
+    if (!this.validate_negative_pricelist(this.lines)) {
+        return false;
+    }
+
+    if (!this.validate_ecom_elp_price(this.selected_ticket)) {
+        return false;
+    }
+
+    if (this.hasDuplicateMercuries(this.lines)) {
+        return false;
+    }
+
+    return true;
+}
+
+
+<form id="line_form" @submit.prevent="">
+    <table class="table table-sm align-middle">
+
+        <thead class="sticky-top bg-light border-bottom">
+            <tr>
+                <th class="small text-muted fw-semibold text-nowrap py-3">
+                    #
+                </th>
+
+                {% for field in ticket_line_form.visible_fields %}
+                    <th class="small text-muted fw-semibold text-nowrap py-3">
+                        <span v-if="'{{ field.name }}' === 'product_group'">
+                            Product<br>Group
+                        </span>
+
+                        <span v-else>
+                            {{ field.label }}
+                        </span>
+                    </th>
+                {% endfor %}
+
+                <th class="small text-muted fw-semibold text-nowrap py-3"></th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+            <tr v-for="line in lines" :key="lines.indexOf(line)">
+
+                <td class="align-middle text-center">
+                    [[ lines.indexOf(line) + 1 ]]
+                </td>
+
+                {% for field in ticket_line_form.visible_fields %}
+
+                    <td class="align-middle p-1">
+
+                        {{ field|add_attrs:":index=lines.indexOf(line); v-model=lines; @change=handle_change_form(line, lines.indexOf(line), $event); @paste.prevent=paste_from_excel(lines,lines.indexOf(line), $event);" }}
+
+                    </td>
+
+                {% endfor %}
+
+                <td class="align-middle text-center">
+
+                    <button
+                        type="button"
+                        class="btn btn-danger btn-sm"
+                        @click="delete_line(line)"
+                    >
+                        <i class="bi bi-x"></i>
+                    </button>
+
+                </td>
+
+            </tr>
+
+        </tbody>
+
+    </table>
+
+    <div class="mt-2">
+
+        <button
+            type="button"
+            class="btn btn-primary btn-sm"
+            @click="create_line()"
+        >
+            <i class="bi bi-plus"></i>
+        </button>
+
+    </div>
+
+</form>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+====================================================================
 class ProductGroupOPUnitConfigAdminForm(EnhancedModelForm):
     class Meta:
         model = ProductGroupOPUnitConfig
