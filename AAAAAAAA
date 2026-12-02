@@ -1,3 +1,105 @@
+async create_ticket() {
+    if (!this.validate_forms()) {
+        return;
+    }
+
+    this.prepare_ticket();
+    this.loading = true;
+
+    this.show_notification("Creating new Price Setup Request ...");
+
+    await postData(this.api_endpoints.tickets, this.selected_ticket)
+        .then(response => {
+            if (response.ok) {
+                return response.json();
+            }
+
+            return Promise.reject(response);
+        })
+        .then(async new_ticket => {
+            const error_occured = await this.create_ticket_lines(new_ticket);
+
+            if (!error_occured) {
+                this.loading = false;
+
+                await this.get_ticket(new_ticket.ticket_number);
+
+                this.show_notification(
+                    new_ticket.ticket_number + " was successfully created."
+                );
+
+                this.navigate('ticket_info', 'edit');
+            }
+        })
+        .catch(error => {
+            this.display_error(error);
+            this.loading = false;
+        });
+},
+
+
+async create_ticket_lines(ticket) {
+    this.show_notification("Creating new Price Setup Request Line ....");
+
+    let error_occured = false;
+
+    for (let line of this.lines) {
+        const index = this.lines.indexOf(line) + 1;
+
+        line["ticket_number"] = ticket.ticket_number;
+
+        await postData(this.api_endpoints.ticketlines, line)
+            .then(response => {
+                if (response.ok) {
+                    return response.json();
+                }
+
+                return Promise.reject(response);
+            })
+            .catch((error) => {
+                error_occured = true;
+                this.loading = false;
+
+                this.delete_ticket(ticket.ticket_number);
+                this.display_error(error);
+            });
+
+        if (error_occured) {
+            break;
+        }
+    }
+
+    return error_occured;
+},
+
+def perform_create(self, serializer):
+    email_list = self.request.data.get("email_cc")
+
+    ticket = serializer.save(
+        meta_created_by=self.request.user,
+        meta_created_date=timezone.now(),
+        meta_edited_by=self.request.user,
+        meta_edited_date=timezone.now(),
+        email_cc=email_list,
+    )
+
+    TicketStatus.objects.create(
+        ticket_number=ticket,
+        status=TicketStatusChoices.DRAFT,
+        meta_created_by=self.request.user,
+    )
+
+
+
+
+
+
+
+
+
+
+
+
 formatExcelDate(dateStr, type) {
     if (!dateStr) {
         return "";
