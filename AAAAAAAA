@@ -1,6 +1,6 @@
 TICKET_STATUS_GRAPH = {
     TicketStatusChoices.DRAFT: [
-        TicketStatusChoices.PENDING_SALESOPS_VALIDATION
+        TicketStatusChoices.PENDING_SALESOPS_VALIDATION,
     ],
 
     TicketStatusChoices.PENDING_SALESOPS_VALIDATION: [
@@ -11,19 +11,22 @@ TICKET_STATUS_GRAPH = {
     ],
 
     TicketStatusChoices.PENDING_SETUP: [
-        TicketStatusChoices.PENDING_ITCG_ANNOUNCEMENTS,
         TicketStatusChoices.PENDING_DRBG_ANNOUNCEMENTS,
+        TicketStatusChoices.PENDING_ITCG_ANNOUNCEMENTS,
         TicketStatusChoices.PENDING_PM_VALIDATION,
         TicketStatusChoices.PM_REJECTED,
     ],
 
     TicketStatusChoices.PENDING_DRBG_ANNOUNCEMENTS: [
+        TicketStatusChoices.DRBG_ANNOUNCEMENTS_COMPLETED,
         TicketStatusChoices.PENDING_ITCG_ANNOUNCEMENTS,
-        TicketStatusChoices.PENDING_PM_VALIDATION,
     ],
 
     TicketStatusChoices.PENDING_ITCG_ANNOUNCEMENTS: [
         TicketStatusChoices.ITCG_ANNOUNCEMENTS_COMPLETED,
+    ],
+
+    TicketStatusChoices.DRBG_ANNOUNCEMENTS_COMPLETED: [
         TicketStatusChoices.PENDING_PM_VALIDATION,
     ],
 
@@ -37,15 +40,92 @@ TICKET_STATUS_GRAPH = {
     ],
 
     TicketStatusChoices.SALESOPS_REJECTED: [
-        TicketStatusChoices.DRAFT
+        TicketStatusChoices.DRAFT,
     ],
 
     TicketStatusChoices.PM_REJECTED: [
-        TicketStatusChoices.DRAFT
+        TicketStatusChoices.DRAFT,
     ],
 
     TicketStatusChoices.CLOSED: [],
 }
+
+
+
+TICKET_INTERMEDIATE_STATUSES = {
+    TicketStatusChoices.DRBG_ANNOUNCEMENTS_COMPLETED: {
+        "statuses": [TicketStatusChoices.PENDING_DRBG_ANNOUNCEMENTS],
+    },
+
+    TicketStatusChoices.ITCG_ANNOUNCEMENTS_COMPLETED: {
+        "statuses": [TicketStatusChoices.PENDING_ITCG_ANNOUNCEMENTS],
+    },
+}
+
+
+
+def validate_ticket_transition(
+    current_status,
+    target_status,
+    ticket=None,
+):
+    intermediate_statuses = get_intermediate_statuses(
+        ticket,
+        target_status
+    )
+
+    if intermediate_statuses:
+        previous_status = current_status
+
+        for intermediate_status in intermediate_statuses:
+            if not is_valid_ticket_transition(
+                previous_status,
+                intermediate_status
+            ):
+                return False, intermediate_status
+
+            previous_status = intermediate_status
+
+        if not is_valid_ticket_transition(
+            previous_status,
+            target_status
+        ):
+            return False, target_status
+
+        return True, None
+
+    if not is_valid_ticket_transition(
+        current_status,
+        target_status
+    ):
+        return False, target_status
+
+    return True, None
+
+api
+------
+
+current_status = get_ticket_status(ticket.pk)
+
+if not current_status:
+    raise PermissionDenied(
+        {"No initial status exists for this ticket."}
+    )
+
+is_valid, invalid_status = validate_ticket_transition(
+    current_status.status,
+    target_status,
+    ticket,
+)
+
+if not is_valid:
+    raise PermissionDenied(
+        {
+            f"Invalid status transition from "
+            f"{current_status.status} to {invalid_status}."
+        }
+    )
+
 
 
 
