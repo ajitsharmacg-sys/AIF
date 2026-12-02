@@ -1,3 +1,37 @@
+close_window() {
+    const modalElement = document.getElementById("update_itcg");
+
+    if (modalElement) {
+        const modalInstance =
+            bootstrap.Modal.getInstance(modalElement) ||
+            new bootstrap.Modal(modalElement);
+
+        modalInstance.hide();
+    }
+},
+
+
+is_update_dr_action(ticket, current_status) {
+    return (
+        ["PENDING_SETUP", "PENDING_ITCG_ANNOUNCEMENTS"].includes(current_status) &&
+        ticket?.is_annoucement &&
+        ["DRBG", "ITCG_DRBG"].includes(ticket?.announcement_choice)
+    );
+},
+
+is_update_er_action(ticket, current_status) {
+    return (
+        current_status === "PENDING_SETUP" &&
+        ticket?.is_annoucement &&
+        ticket?.announcement_choice === "ITCG"
+    );
+},
+
+
+
+
+
+
 def get_intermediate_statuses(ticket, current_status):
     announcement_choice = getattr(ticket, "announcement_choice", None)
 
