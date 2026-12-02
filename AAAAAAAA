@@ -1,3 +1,36 @@
+const ticketLines = this.selected_ticket.ticket_lines?.results || [];
+
+ticketLines.forEach(line => {
+    const hasAnyPrice =
+        line.cee_price ||
+        line.cea_price ||
+        line.cme_price ||
+        line.csa_price;
+
+    if (hasAnyPrice) {
+        ws_data.push([
+            line.product_group || '',
+            line.model_budget || '',
+            line.mercury || '',
+            line.product_name || '',
+            this.formatDRBGExcelDate(
+                this.selected_ticket.cif_start_date
+            ) || '',
+            line.pelp_price || '',
+            line.cee_price || '',
+            line.cea_price || '',
+            line.cme_price || '',
+            line.csa_price || '',
+        ]);
+    }
+});
+
+
+
+
+
+
+
 console.log("ticket_lines:", this.selected_ticket.ticket_lines);
 console.log("ticket_lines type:", typeof this.selected_ticket.ticket_lines);
 console.log("is array:", Array.isArray(this.selected_ticket.ticket_lines));
