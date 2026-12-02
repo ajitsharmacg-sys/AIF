@@ -1,3 +1,19 @@
+def get_intermediate_statuses(ticket, current_status):
+    if current_status == TicketStatusChoices.PENDING_DRBG_ANNOUNCEMENTS:
+        if ticket.announcement_choice == "DRBG":
+            return [TicketStatusChoices.DRBG_ANNOUNCEMENTS_COMPLETED]
+
+        if ticket.announcement_choice == "ITCG_DRBG":
+            return [TicketStatusChoices.PENDING_ITCG_ANNOUNCEMENTS]
+
+    if current_status == TicketStatusChoices.PENDING_ITCG_ANNOUNCEMENTS:
+        return [TicketStatusChoices.ITCG_ANNOUNCEMENTS_COMPLETED]
+
+    return []
+
+
+
+
 TICKET_STATUS_GRAPH = {
     TicketStatusChoices.DRAFT: [
         TicketStatusChoices.PENDING_SALESOPS_VALIDATION,
