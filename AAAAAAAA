@@ -1,3 +1,63 @@
+TICKET_STATUS_GRAPH = {
+    TicketStatusChoices.DRAFT: [
+        TicketStatusChoices.PENDING_SALESOPS_VALIDATION
+    ],
+
+    TicketStatusChoices.PENDING_SALESOPS_VALIDATION: [
+        TicketStatusChoices.PENDING_SETUP,
+        TicketStatusChoices.PENDING_DRBG_ANNOUNCEMENTS,
+        TicketStatusChoices.PENDING_ITCG_ANNOUNCEMENTS,
+        TicketStatusChoices.SALESOPS_REJECTED,
+    ],
+
+    TicketStatusChoices.PENDING_SETUP: [
+        TicketStatusChoices.PENDING_ITCG_ANNOUNCEMENTS,
+        TicketStatusChoices.PENDING_DRBG_ANNOUNCEMENTS,
+        TicketStatusChoices.PENDING_PM_VALIDATION,
+        TicketStatusChoices.PM_REJECTED,
+    ],
+
+    TicketStatusChoices.PENDING_DRBG_ANNOUNCEMENTS: [
+        TicketStatusChoices.PENDING_ITCG_ANNOUNCEMENTS,
+        TicketStatusChoices.PENDING_PM_VALIDATION,
+    ],
+
+    TicketStatusChoices.PENDING_ITCG_ANNOUNCEMENTS: [
+        TicketStatusChoices.ITCG_ANNOUNCEMENTS_COMPLETED,
+        TicketStatusChoices.PENDING_PM_VALIDATION,
+    ],
+
+    TicketStatusChoices.ITCG_ANNOUNCEMENTS_COMPLETED: [
+        TicketStatusChoices.PENDING_PM_VALIDATION,
+    ],
+
+    TicketStatusChoices.PENDING_PM_VALIDATION: [
+        TicketStatusChoices.CLOSED,
+        TicketStatusChoices.PM_REJECTED,
+    ],
+
+    TicketStatusChoices.SALESOPS_REJECTED: [
+        TicketStatusChoices.DRAFT
+    ],
+
+    TicketStatusChoices.PM_REJECTED: [
+        TicketStatusChoices.DRAFT
+    ],
+
+    TicketStatusChoices.CLOSED: [],
+}
+
+
+
+
+
+
+
+
+
+
+
+
 async select_ticket_and_navigate(item, next_view_id, context = null) {
     this.selected_ticket = item;
     this.selected_ticket["ticket_lines"] = null;
