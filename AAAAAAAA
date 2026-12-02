@@ -1,3 +1,93 @@
+async ensureTicketLinesLoaded(ticket) {
+    const linesEmpty =
+        !Array.isArray(ticket?.ticket_lines) ||
+        ticket.ticket_lines.length === 0;
+
+    if (linesEmpty) {
+        const response = await fetch(
+            this.api_endpoints.ticketlines +
+            "?ticket_number=" +
+            ticket.ticket_number
+        );
+
+        if (!response.ok) {
+            return Promise.reject(response);
+        }
+
+        const data = await response.json();
+
+        ticket.ticket_lines = Array.isArray(data)
+            ? data
+            : (data.results || []);
+    }
+},
+
+
+async export_to_excel(ticket) {
+
+    this.show_notification("Generating Web ADI template. Please wait..");
+
+    this.loading = true;
+
+    try {
+        await this.ensureTicketLinesLoaded(ticket);
+
+        const ticket_lines = ticket?.ticket_lines || [];
+
+        if (ticket_lines.length === 0) {
+            this.loading = false;
+            this.show_notification(
+                "Ticket lines are empty. Unable to generate Web ADI template."
+            );
+            return;
+        }
+
+        this.cci_pricelist = [];
+
+        this.cci_pricelist =
+            await this.load_cci_pricelist(ticket_lines);
+
+        if (!this.cci_pricelist || this.cci_pricelist.length === 0) {
+            this.loading = false;
+            this.show_notification(
+                "CCI Price List is empty or failed to load. Please verify the source or try again."
+            );
+            return;
+        }
+
+        const recordDate = this.formatExcelDate(
+            this.cci_pricelist[0]["record_date"],
+            "cci"
+        );
+
+        const currentDate = this.formatExcelDate(
+            new Date().toISOString(),
+            "cci"
+        );
+
+        if (!recordDate || recordDate !== currentDate) {
+            this.loading = false;
+
+            this.show_notification(
+                `The CCI Price List record date has not been updated.\n\n` +
+                `Record date in database: ${recordDate || "Not available"}\n` +
+                `Current system date: ${currentDate}`
+            );
+
+            return;
+        }
+
+        this.create_webadi_template(ticket_lines);
+
+    } catch (error_response) {
+        this.loading = false;
+        this.display_error(error_response);
+    }
+},
+
+
+
+
 async load_cci_pricelist(ticketlines) {
     if (!Array.isArray(ticketlines)) {
         this.show_notification("Ticket lines are not available.");
