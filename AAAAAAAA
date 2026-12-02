@@ -1,3 +1,17 @@
+console.log("Total lines:", this.lines.length);
+
+for (let line of this.lines) {
+    console.log("Creating line:", line);
+
+    line["ticket_number"] = ticket.ticket_number;
+
+    await postData(this.api_endpoints.ticketlines, line)
+        ...
+}
+
+
+
+
 async create_ticket() {
     if (!this.validate_forms()) {
         return;
