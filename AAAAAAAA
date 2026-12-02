@@ -1,3 +1,36 @@
+is_update_dr_action(ticket, current_status) {
+    return (
+        (
+            current_status === "PENDING_ITCG_ANNOUNCEMENTS" &&
+            ticket?.is_annoucement &&
+            ticket?.announcement_choice === "ITCG_DRBG"
+        ) ||
+        (
+            current_status === "PENDING_SETUP" &&
+            ticket?.is_annoucement &&
+            ticket?.announcement_choice === "DRBG"
+        )
+    );
+},
+
+is_update_er_action(ticket, current_status) {
+    return (
+        current_status === "PENDING_SETUP" &&
+        ticket?.is_annoucement &&
+        ["ITCG", "ITCG_DRBG"].includes(ticket?.announcement_choice)
+    );
+},
+
+
+
+
+
+
+
+
+
+
+
 <button
     v-if="['DRAFT', 'PM_REJECTED'].includes(actionProps?.ticket_status)"
     type="button"
