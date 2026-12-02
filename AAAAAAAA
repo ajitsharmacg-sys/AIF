@@ -1,3 +1,94 @@
+def perform_destroy(self, instance):
+    current_status = get_ticket_status(instance.pk)
+
+    deletable_statuses = {
+        TicketStatusChoices.DRAFT,
+        TicketStatusChoices.PM_REJECTED,
+        TicketStatusChoices.SALESOPS_REJECTED,
+    }
+
+    user_roles = get_user_roles(self.request.user)
+
+    is_allowed_role = (
+        PM_USER in user_roles
+        or self.request.user.groups.filter(name=ADMIN_ROLE).exists()
+    )
+
+    if (
+        is_allowed_role
+        and current_status
+        and current_status.status in deletable_statuses
+    ):
+        return super().perform_destroy(instance)
+
+    raise PermissionDenied(
+        "You are not allowed to delete this Price Setup Request."
+    )
+
+
+
+
+def perform_destroy(self, instance):
+    ticket = instance.ticket_number
+    current_status = get_ticket_status(ticket.pk)
+
+    deletable_statuses = {
+        TicketStatusChoices.DRAFT,
+        TicketStatusChoices.PM_REJECTED,
+        TicketStatusChoices.SALESOPS_REJECTED,
+    }
+
+    user_roles = get_user_roles(self.request.user)
+
+    is_allowed_role = (
+        PM_USER in user_roles
+        or self.request.user.groups.filter(name=ADMIN_ROLE).exists()
+    )
+
+    if (
+        is_allowed_role
+        and current_status
+        and current_status.status in deletable_statuses
+    ):
+        return super().perform_destroy(instance)
+
+    raise PermissionDenied(
+        "You are not allowed to delete this Price Setup Request line."
+    )
+
+
+def perform_destroy(self, instance):
+    is_admin = self.request.user.groups.filter(name=ADMIN_ROLE).exists()
+
+    if is_admin:
+        return super().perform_destroy(instance)
+
+    raise PermissionDenied(
+        f"Only {ADMIN_ROLE} can delete ticket status."
+    )
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 console.log("Price Setup components:", vuejs_components);
 console.log(
     "Notification Dialog:",
