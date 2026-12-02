@@ -1,3 +1,53 @@
+is_date_valid_for_pricelist(t_ticket) {
+    let missing_date_pricelist = "";
+    let unnecessary_date_pricelist = "";
+
+    const rules = [
+        { keys: ["pelp"], field: t_ticket.elp_start_date, label: "ELP" },
+        { keys: ["cee", "cea", "cme", "csa"], field: t_ticket.cif_start_date, label: "CIF" },
+        { keys: ["rsp_baseline", "rsp"], field: t_ticket.ecom_launch_date, label: "Ecom Launch" },
+        { keys: ["tp"], field: t_ticket.tp_launch_date, label: "Transfer Price" },
+        { keys: ["infl"], field: t_ticket.influencer_start_date, label: "INFL" },
+    ];
+
+    for (const { keys, field, label } of rules) {
+        const pricelistHasKey = keys.some(key => this.pricelist.includes(key));
+        const hasDate = field != null && field !== '';
+
+        // Price exists but date is missing
+        if (pricelistHasKey && !hasDate) {
+            missing_date_pricelist += ` ${label},`;
+        }
+
+        // No price exists, but date has been selected
+        if (!pricelistHasKey && hasDate) {
+            unnecessary_date_pricelist += ` ${label},`;
+        }
+    }
+
+    if (missing_date_pricelist) {
+        this.show_notification(
+            `Please select the ${missing_date_pricelist} date field corresponding to the respective price list.`
+        );
+        return false;
+    }
+
+    if (unnecessary_date_pricelist) {
+        this.show_notification(
+            `Please clear the ${unnecessary_date_pricelist} date field because the respective price list is blank or 0.`
+        );
+        return false;
+    }
+
+    return true;
+}
+
+
+
+
+
+
+
 const isValid = val =>
     val !== null &&
     val !== "" &&
