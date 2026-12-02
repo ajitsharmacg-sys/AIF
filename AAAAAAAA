@@ -1,3 +1,41 @@
+<button
+    v-if="['DRAFT', 'PM_REJECTED'].includes(actionProps?.ticket_status)"
+    type="button"
+    class="btn btn-sm btn-primary"
+    @click="navigate('price_setup_request', 'edit')"
+>
+    Edit
+</button>
+
+
+if (
+    ["DRAFT", "PM_REJECTED"].includes(current_status) &&
+    is_pm_or_admin
+) {
+    return [{
+        label: "Submit",
+        title: current_status === "PM_REJECTED"
+            ? "Do you want to resubmit the price setup request ?"
+            : "Do you want to submit the price setup request ?",
+        class: "btn btn-primary btn-sm",
+        type: "GENERIC_MODAL",
+        action_type: "CONFIRM",
+        target_status: "PENDING_SALESOPS_VALIDATION"
+    }];
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
 close_window() {
     const modalElement = document.getElementById("update_itcg");
 
