@@ -1,3 +1,55 @@
+async handle_drbg_success(new_status) {
+    this.reset_all();
+
+    // Close the modal immediately after successful POST
+    this.close_window();
+
+    const { announcement_choice, ticket_number } = this.selected_ticket;
+
+    let message = "The ER announcement email has been successfully sent to all ER users.";
+
+    if (announcement_choice === "DRBG") {
+        message += " Submitting price setup details for PM validation.";
+
+        // Update status after successful announcement
+        await this.update_pm_to_validate();
+    }
+
+    // Show notification after modal is closed
+    this.show_notification(message);
+
+    // Refresh ticket status
+    await this.reload_drbg_ticket_status(ticket_number);
+
+    this.loading = false;
+},
+
+
+.then(new_status => {
+    this.handle_drbg_success(new_status);
+})
+
+
+close_window() {
+    const modalElement = document.getElementById("update_itcg");
+
+    if (modalElement) {
+        const modalInstance =
+            bootstrap.Modal.getInstance(modalElement) ||
+            new bootstrap.Modal(modalElement);
+
+        modalInstance.hide();
+    }
+},
+
+.catch(error => {
+    this.display_error(error);
+    this.loading = false;
+})
+
+
+
+
 const ticketLines = this.selected_ticket.ticket_lines?.results || [];
 
 ticketLines.forEach(line => {
