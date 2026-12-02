@@ -1,3 +1,96 @@
+async select_ticket_and_navigate(item, next_view_id, context = null) {
+    this.selected_ticket = item;
+    this.selected_ticket["ticket_lines"] = null;
+
+    // Do not show notification dialog while opening another modal
+    // this.show_loading_dialog(context);
+
+    if (["itcg", "drbg"].includes(context)) {
+        await this.load_user_contacts(
+            context.toUpperCase(),
+            this.selected_ticket
+        );
+    }
+
+    try {
+        const response = await fetch(
+            this.api_endpoints.ticketlines +
+            "?ticket_number=" +
+            this.selected_ticket.ticket_number
+        );
+
+        if (!response.ok) {
+            return Promise.reject(response);
+        }
+
+        const data = await response.json();
+
+        this.selected_ticket["ticket_lines"] = Array.isArray(data)
+            ? data
+            : (data.results || []);
+
+        // Now open the required page/modal
+        this.navigate_to_context_view(context, next_view_id);
+
+    } catch (error_response) {
+        this.display_error(error_response);
+    }
+},
+
+
+navigate_to_context_view(context, view_id) {
+    const modalContexts = [
+        "itcg",
+        "drbg",
+        "setup",
+        "validate_salesops",
+        "validate_pm"
+    ];
+
+    if (modalContexts.includes(context)) {
+        this.show_modal(view_id);
+    } else {
+        this.navigate(view_id, context);
+    }
+},
+
+close_window() {
+    const modal = document.getElementById("update_drbg");
+
+    if (modal) {
+        modal.classList.remove("show");
+        modal.style.display = "none";
+        modal.setAttribute("aria-hidden", "true");
+    }
+
+    // Make sure no Bootstrap backdrop is left behind
+    document.querySelectorAll(".modal-backdrop").forEach(backdrop => {
+        backdrop.remove();
+    });
+
+    document.body.classList.remove("modal-open");
+    document.body.style.removeProperty("padding-right");
+},
+
+
+<textarea
+    class="form-control"
+    type="text"
+    id="drbguser_emalis"
+    v-model="drbg_cc_emails">
+</textarea>
+
+
+
+
+
+
+
+
+
+
+
+
 async ensureTicketLinesLoaded(ticket) {
     const linesEmpty =
         !Array.isArray(ticket?.ticket_lines) ||
