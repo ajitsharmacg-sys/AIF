@@ -1,3 +1,93 @@
+formatExcelDate(dateStr, type) {
+    if (!dateStr) {
+        return "";
+    }
+
+    const dateString = (type === "cci")
+        ? String(dateStr).split('T')[0]
+        : String(dateStr);
+
+    const [year, month, day] = dateString.split('-');
+    const date = new Date(year, month - 1, day);
+
+    if (type === "prevDate") {
+        date.setDate(date.getDate() - 1);
+    }
+
+    const formattedDay = String(date.getDate()).padStart(2, '0');
+    const formattedMonth = String(date.getMonth() + 1).padStart(2, '0');
+    const formattedYear = date.getFullYear();
+
+    return `${formattedDay}/${formattedMonth}/${formattedYear}`;
+},
+
+
+
+async export_to_excel(line_items) {
+    this.dialog
+        .reset_to_default()
+        .set_title("Progress")
+        .set_message("Generating Web ADI template. Please wait..")
+        .set_true_action("Close")
+        .show();
+
+    this.cci_pricelist = [];
+    this.loading = true;
+
+    this.cci_pricelist = await this.load_cci_pricelist(line_items);
+
+    // CCI Price List could not be loaded
+    if (!this.cci_pricelist || this.cci_pricelist.length === 0) {
+        this.loading = false;
+
+        this.dialog
+            .reset_to_default()
+            .set_title("Warning")
+            .set_message(
+                "CCI Price List is empty or failed to load. Please verify the source or try again."
+            )
+            .set_true_action("Close")
+            .show();
+
+        return;
+    }
+
+    const recordDate = this.formatExcelDate(
+        this.cci_pricelist[0]["record_date"],
+        "cci"
+    );
+
+    const currentDate = this.formatExcelDate(
+        new Date().toISOString(),
+        "cci"
+    );
+
+    // CCI Price List is not updated for today
+    if (!recordDate || recordDate !== currentDate) {
+        this.loading = false;
+
+        this.dialog
+            .reset_to_default()
+            .set_title("Warning")
+            .set_message(
+                `The CCI Price List record date has not been updated.\n\n` +
+                `Record date in database: ${recordDate || "Not available"}\n` +
+                `Current system date: ${currentDate}`
+            )
+            .set_true_action("Close")
+            .show();
+
+        return;
+    }
+
+    // Only create the Web ADI template when validation succeeds
+    this.create_webadi_template(line_items);
+},
+
+
+
+
+
 def perform_destroy(self, instance):
     current_status = get_ticket_status(instance.pk)
 
