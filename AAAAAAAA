@@ -1,3 +1,48 @@
+async create_ticket_lines(ticket) {
+    this.show_notification("Creating new Price Setup Request Line ....");
+    let error_occured = false;
+
+    console.log("Total lines:", this.lines.length);
+
+    for (let index = 0; index < this.lines.length; index++) {
+
+        let line = this.lines[index];
+
+        console.log("Creating line:", index + 1, line);
+
+        line["ticket_number"] = ticket.ticket_number;
+
+        await postData(this.api_endpoints.ticketlines, line)
+            .then(response => {
+                console.log("Response for line:", index + 1, response.status);
+
+                if (response.ok) {
+                    return response.json();
+                }
+
+                return Promise.reject(response);
+            })
+            .catch((error) => {
+                console.log("Error creating line:", index + 1, error);
+
+                error_occured = true;
+                this.loading = false;
+                this.delete_ticket(ticket.ticket_number);
+                this.display_error(error);
+            });
+
+        if (error_occured) {
+            console.log("Breaking after line:", index + 1);
+            break;
+        }
+    }
+
+    return error_occured;
+}
+
+
+
+
 console.log("Total lines:", this.lines.length);
 
 for (let line of this.lines) {
