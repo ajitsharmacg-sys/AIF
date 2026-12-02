@@ -1,3 +1,10 @@
+const isValid = val =>
+    val !== null &&
+    val !== "" &&
+    val !== undefined &&
+    Number(val) !== 0;
+
+
 async create_ticket_lines(ticket) {
     this.show_notification("Creating new Price Setup Request Line ....");
     let error_occured = false;
