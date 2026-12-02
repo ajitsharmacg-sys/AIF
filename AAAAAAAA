@@ -1,3 +1,130 @@
+close_window() {
+    const modalElement = document.getElementById("update_drbg");
+
+    if (modalElement) {
+        const modalInstance =
+            bootstrap.Modal.getInstance(modalElement);
+
+        if (modalInstance) {
+            modalInstance.hide();
+        }
+    }
+},
+
+
+async update_pm_to_validate() {
+    this.loading = true;
+
+    const formData = new FormData();
+
+    formData.append(
+        "ticket_number",
+        this.selected_ticket.ticket_number
+    );
+    formData.append("comment", this.confirm_comment);
+    formData.append("status", "PENDING_PM_VALIDATION");
+
+    await postFormData(api_endpoints.ticketstatus, formData)
+        .then(result => {
+            if (result.ok) {
+                return result.json();
+            }
+
+            return Promise.reject(result);
+        })
+        .then(new_status => {
+            this.confirm_comment = null;
+
+            return this.reload_drbg_ticket_status(
+                this.selected_ticket.ticket_number
+            );
+        })
+        .catch(error => {
+            this.display_error(error);
+            this.confirm_comment = null;
+            throw error;
+        })
+        .finally(() => {
+            this.loading = false;
+        });
+},
+
+
+async handle_drbg_success(new_status) {
+    const {
+        announcement_choice,
+        ticket_number
+    } = this.selected_ticket;
+
+    // Close modal immediately after successful POST
+    this.close_window();
+
+    // Reset form
+    this.reset_all();
+
+    let message =
+        "The ER announcement email has been successfully sent to all ER users.";
+
+    if (announcement_choice === "DRBG") {
+
+        message +=
+            " Submitting price setup details for PM validation.";
+
+        await this.update_pm_to_validate()
+            .then(() => {
+                this.show_notification(message);
+            })
+            .catch(error => {
+                // Error notification is already handled
+                // inside update_pm_to_validate()
+            });
+
+    } else {
+
+        await this.reload_drbg_ticket_status(ticket_number)
+            .then(() => {
+                this.show_notification(message);
+            })
+            .catch(error => {
+                this.display_error(error);
+            });
+    }
+
+    this.loading = false;
+},
+
+
+
+
+await this.upload_to_sharepoint();
+
+await postFormData(api_endpoints.ticketstatus, formData)
+
+
+.then(new_status => {
+    this.handle_drbg_success(new_status);
+})
+.catch(error => {
+    this.display_error(error);
+    this.loading = false;
+});
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 async handle_drbg_success(new_status) {
     this.reset_all();
 
