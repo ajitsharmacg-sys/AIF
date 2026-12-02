@@ -1,3 +1,25 @@
+async load_cci_pricelist(ticketlines) {
+    if (!Array.isArray(ticketlines)) {
+        this.show_notification("Ticket lines are not available.");
+        return [];
+    }
+
+    let mercuries = ticketlines
+        .map(line => line["mercury"])
+        .join(",") || '';
+
+    const response = await fetch(
+        `${this.api_endpoints.ccipricelist}?mercury_code_8__in=${mercuries}`
+    );
+
+    ...
+}
+
+@click="export_to_excel(selected_ticket?.ticket_lines || [])"
+
+
+
+
 is_date_valid_for_pricelist(t_ticket) {
     let missing_date_pricelist = "";
     let unnecessary_date_pricelist = "";
