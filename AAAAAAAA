@@ -1,4 +1,103 @@
 close_window() {
+    const modalElement = document.getElementById("update_itcg");
+
+    if (modalElement) {
+        const modalInstance =
+            bootstrap.Modal.getInstance(modalElement);
+
+        if (modalInstance) {
+            modalInstance.hide();
+        }
+    }
+},
+
+async update_pm_to_validate() {
+    this.loading = true;
+
+    const formData = new FormData();
+
+    formData.append(
+        "ticket_number",
+        this.selected_ticket.ticket_number
+    );
+    formData.append("comment", this.confirm_comment);
+    formData.append("status", "PENDING_PM_VALIDATION");
+
+    await postFormData(api_endpoints.ticketstatus, formData)
+        .then(result => {
+            if (result.ok) {
+                return result.json();
+            }
+
+            return Promise.reject(result);
+        })
+        .then(new_status => {
+            this.confirm_comment = null;
+
+            return this.reload_itcg_ticket_status(
+                this.selected_ticket.ticket_number
+            );
+        })
+        .catch(error => {
+            this.display_error(error);
+            this.confirm_comment = null;
+            throw error;
+        })
+        .finally(() => {
+            this.loading = false;
+        });
+},
+
+
+.then(new_status => {
+    this.reset_all();
+    this.close_window();
+    this.loading = false;
+    this.reload_itcg_ticket_status(this.selected_ticket.ticket_number);
+
+    let status_msg = "The DR announcement email has been successfully sent to all DR users. Submitting price setup details for PM validation.";
+    this.show_notification(status_msg);
+
+    this.update_pm_to_validate();  
+})
+.catch(error => {
+    this.display_error(error);
+    this.loading = false;
+    this.confirm_comment = null;
+    this.close_window();
+})
+
+.then(new_status => {
+    this.reset_all();
+
+    // Close ITCG modal after successful DR announcement POST
+    this.close_window();
+
+    let status_msg =
+        "The DR announcement email has been successfully sent to all DR users. Submitting price setup details for PM validation.";
+
+    // Move ticket to PM validation
+    return this.update_pm_to_validate()
+        .then(() => {
+            // Show one notification after the modal is closed
+            this.show_notification(status_msg);
+        })
+        .catch(error => {
+            // Error notification is already handled
+            // inside update_pm_to_validate()
+        });
+})
+.catch(error => {
+    this.display_error(error);
+    this.loading = false;
+    this.confirm_comment = null;
+})
+
+
+
+
+
+close_window() {
     const modalElement = document.getElementById("update_drbg");
 
     if (modalElement) {
