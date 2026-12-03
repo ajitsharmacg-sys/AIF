@@ -1,3 +1,367 @@
+is_update_er_action(ticket, current_status) {
+    return (
+        current_status === "PENDING_SETUP" &&
+        ticket?.is_annoucement &&
+        ["DRBG", "ITCG_DRBG"].includes(ticket?.announcement_choice)
+    );
+},
+
+
+is_update_dr_action(ticket, current_status) {
+    return (
+        current_status === "PENDING_SETUP" &&
+        ticket?.is_annoucement &&
+        ticket?.announcement_choice === "ITCG"
+    ) || (
+        current_status === "PENDING_ITCG_ANNOUNCEMENTS" &&
+        ticket?.is_annoucement &&
+        ticket?.announcement_choice === "ITCG_DRBG"
+    );
+},
+
+
+get_ticket_level_actions(ticket) {
+    const current_status = ticket?.ticket_status;
+
+    if (!current_status) {
+        return [];
+    }
+
+    const is_pm_or_admin =
+        this.user_roles().includes("Price Request User-PM") ||
+        this.user_roles().includes(this.admin_role);
+
+    if (
+        ["DRAFT", "PM_REJECTED", "SALESOPS_REJECTED"].includes(current_status) &&
+        is_pm_or_admin
+    ) {
+        return [{
+            label: "Submit",
+            title: "Do you want to submit the price setup request ?",
+            class: "btn btn-primary btn-sm",
+            type: "GENERIC_MODAL",
+            action_type: "CONFIRM",
+            target_status: "PENDING_SALESOPS_VALIDATION"
+        }];
+    }
+
+    const is_salesops_or_admin =
+        this.user_roles().includes("Price Request User-SalesOps") ||
+        this.user_roles().includes(this.admin_role);
+
+    if (!is_salesops_or_admin) {
+        return [];
+    }
+
+    const available_statuses = this.get_ticket_status_choices(ticket);
+    const actions = [];
+
+    /*
+     * ITCG_DRBG / DRBG
+     * First step = Update ER
+     */
+    if (this.is_update_er_action(ticket, current_status)) {
+        actions.push({
+            label: "Update ER",
+            title: "Please confirm if you want to send the ER Announcement ?",
+            class: "btn btn-warning btn-sm",
+            type: "DRBG",
+            action_type: "CONFIRM",
+            target_status: "PENDING_SETUP",
+        });
+
+        return actions;
+    }
+
+    /*
+     * ITCG / ITCG_DRBG
+     * Second step for ITCG_DRBG = Update DR
+     */
+    if (this.is_update_dr_action(ticket, current_status)) {
+        actions.push({
+            label: "Update DR",
+            title: "Please confirm if you want to send the DR Announcement ?",
+            class: "btn btn-warning btn-sm",
+            type: "ITCG",
+            action_type: "CONFIRM",
+            target_status: "PENDING_SETUP",
+        });
+
+        return actions;
+    }
+
+    /*
+     * SalesOps validation
+     */
+    if (current_status === "PENDING_SALESOPS_VALIDATION") {
+
+        if (available_statuses.includes("PENDING_SETUP")) {
+            actions.push({
+                label: "Confirm",
+                title: "Do you confirm to approve the requested price setup ?",
+                class: "btn btn-primary btn-sm",
+                type: "GENERIC_MODAL",
+                action_type: "CONFIRM",
+                target_status: "PENDING_SETUP",
+            });
+        }
+
+        if (available_statuses.includes("SALESOPS_REJECTED")) {
+            actions.push({
+                label: "Reject",
+                title: "Do you confirm to reject the requested price setup ?",
+                class: "btn btn-danger btn-sm",
+                type: "GENERIC_MODAL",
+                action_type: "REJECT",
+                target_status: "SALESOPS_REJECTED",
+            });
+        }
+
+        return actions;
+    }
+
+    /*
+     * No announcement
+     * PENDING_SETUP → Update PM
+     */
+    if (
+        current_status === "PENDING_SETUP" &&
+        !ticket?.is_annoucement &&
+        ticket?.announcement_choice === "NO_ANNOUNCEMENT"
+    ) {
+        if (available_statuses.includes("PENDING_PM_VALIDATION")) {
+            actions.push({
+                label: "Update PM",
+                title: "Do you confirm to send PM to validate final setup ?",
+                class: "btn btn-warning btn-sm",
+                type: "GENERIC_MODAL",
+                action_type: "CONFIRM",
+                target_status: "PENDING_PM_VALIDATION",
+            });
+        }
+
+        return actions;
+    }
+
+    /*
+     * PM validation
+     */
+    if (current_status === "PENDING_PM_VALIDATION") {
+
+        if (available_statuses.includes("CLOSED")) {
+            actions.push({
+                label: "Confirm",
+                title: "Do you confirm the closure of the setup request ?",
+                class: "btn btn-primary btn-sm",
+                type: "GENERIC_MODAL",
+                action_type: "CONFIRM",
+                target_status: "CLOSED",
+            });
+        }
+
+        if (available_statuses.includes("PM_REJECTED")) {
+            actions.push({
+                label: "Reject",
+                title: "Do you confirm the rejection of the setup request ?",
+                class: "btn btn-danger btn-sm",
+                type: "GENERIC_MODAL",
+                action_type: "REJECT",
+                target_status: "PM_REJECTED",
+            });
+        }
+
+        return actions;
+    }
+
+    return actions;
+},
+
+
+async build_announcement_form_data(type) {
+    const config = this.announcement_config[type];
+    const formData = new FormData();
+
+    const announcementChoice =
+        this.selected_ticket?.announcement_choice;
+
+    formData.append(
+        "ticket_number",
+        this.selected_ticket.ticket_number
+    );
+
+    formData.append(
+        "comment",
+        this.confirm_comment || ""
+    );
+
+    formData.append(
+        `${type.toLowerCase()}_to_emails`,
+        this[config.to_email]
+    );
+
+    formData.append(
+        `${type.toLowerCase()}_cc_emails`,
+        this[config.cc_email] || ""
+    );
+
+    formData.append(
+        `${type.toLowerCase()}_email_template`,
+        this[config.email_template] || ""
+    );
+
+    let status = "";
+
+    /*
+     * DRBG = ER
+     */
+    if (type === "DRBG") {
+
+        /*
+         * ITCG_DRBG:
+         * ER is completed first.
+         * Move to ITCG announcement stage.
+         */
+        if (announcementChoice === "ITCG_DRBG") {
+            status = "PENDING_ITCG_ANNOUNCEMENTS";
+        }
+
+        /*
+         * DRBG only:
+         * ER is completed.
+         */
+        else if (announcementChoice === "DRBG") {
+            status = "DRBG_ANNOUNCEMENTS_COMPLETED";
+        }
+    }
+
+    /*
+     * ITCG = DR
+     */
+    else if (type === "ITCG") {
+
+        /*
+         * ITCG:
+         * DR is completed and then PM validation.
+         */
+        if (announcementChoice === "ITCG") {
+            status = "ITCG_ANNOUNCEMENTS_COMPLETED";
+        }
+
+        /*
+         * ITCG_DRBG:
+         * ER was already completed.
+         * Now DR is completed.
+         */
+        else if (announcementChoice === "ITCG_DRBG") {
+            status = "ITCG_ANNOUNCEMENTS_COMPLETED";
+        }
+    }
+
+    formData.append("status", status);
+
+    const fileInput = document.getElementById(config.mail_files);
+
+    if (fileInput?.files?.length) {
+        for (const file of fileInput.files) {
+            formData.append("Upload_files", file);
+        }
+    }
+
+    /*
+     * ER announcement Excel
+     */
+    if (type === "DRBG") {
+        const drbgFile = this.prepare_drbg_announcement_excel();
+
+        if (drbgFile) {
+            formData.append("Upload_files", drbgFile);
+        }
+    }
+
+    /*
+     * DR announcement RSP image
+     */
+    if (type === "ITCG") {
+        const rsp_cal_image = await this.get_rsp_calculation_image();
+
+        if (rsp_cal_image) {
+            formData.append("Upload_files", rsp_cal_image);
+        }
+    }
+
+    return formData;
+},
+----------------------------------------
+if (type === "DRBG" &&
+    this.selected_ticket.announcement_choice === "DRBG") {
+    message += " Submitting price setup details for PM validation.";
+    return this.update_pm_to_validate();
+}
+
+if (type === "ITCG") {
+    message += " Submitting price setup details for PM validation.";
+    return this.update_pm_to_validate();
+}
+
+------------------------
+const announcementChoice =
+    this.selected_ticket?.announcement_choice;
+
+/*
+ * DRBG only:
+ * ER is the final announcement step.
+ * Go to PM validation.
+ */
+if (
+    type === "DRBG" &&
+    announcementChoice === "DRBG"
+) {
+    message += " Submitting price setup details for PM validation.";
+    this.show_notification(message);
+    return this.update_pm_to_validate();
+}
+
+/*
+ * ITCG only:
+ * DR is the final announcement step.
+ * Go to PM validation.
+ */
+if (
+    type === "ITCG" &&
+    announcementChoice === "ITCG"
+) {
+    message += " Submitting price setup details for PM validation.";
+    this.show_notification(message);
+    return this.update_pm_to_validate();
+}
+
+/*
+ * ITCG_DRBG after ER:
+ * Do NOT call PM validation.
+ * It must go to PENDING_ITCG_ANNOUNCEMENTS
+ * and show Update DR next.
+ */
+this.show_notification(message);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 if (type === "ITCG") {
     if (announcementChoice === "ITCG") {
         message += " Submitting price setup details for PM validation.";
