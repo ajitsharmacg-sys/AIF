@@ -1,3 +1,729 @@
+show_announcement_modal: false,
+
+announcement_type: "",
+
+announcement_to_emails: "",
+announcement_cc_emails: "",
+announcement_email_template: "",
+announcement_to_email_error: false,
+
+confirm_comment: "",
+
+announcement_config: {
+    DRBG: {
+        user_type: "DRBG",
+        to_label: "ER Emails",
+        cc_label: "ER CC Emails",
+        email_label: "ER Email",
+        completed_status: "DRBG_ANNOUNCEMENTS_COMPLETED",
+        next_status: "PENDING_ITCG_ANNOUNCEMENTS",
+        success_message:
+            "The ER announcement email has been successfully sent to all ER users."
+    },
+
+    ITCG: {
+        user_type: "ITCG",
+        to_label: "DR Emails",
+        cc_label: "DR CC Emails",
+        email_label: "DR Email",
+        completed_status: "ITCG_ANNOUNCEMENTS_COMPLETED",
+        next_status: "PENDING_PM_VALIDATION",
+        success_message:
+            "The DR announcement email has been successfully sent to all DR users."
+    }
+},
+
+
+<modal-dialog v-model="show_announcement_modal">
+
+    <template #header>
+        <h5 class="modal-title">
+            [[ announcement_type === "DRBG"
+                ? "ER Announcement"
+                : "DR Announcement" ]]
+        </h5>
+    </template>
+
+    <template #body>
+
+        <div class="mb-3">
+
+            <p v-if="announcement_type === 'DRBG'">
+                Please complete uploading the price list data to the Oracle
+                master database, and then proceed to send the ER Announcement notification.
+            </p>
+
+            <p v-if="announcement_type === 'ITCG'">
+                Please complete uploading the price list data to the Oracle
+                master database, and then send the DR Announcement notification.
+            </p>
+
+        </div>
+
+        <div class="mb-3">
+
+            <label class="form-label fw-semibold">
+                Ticket Number
+            </label>
+
+            <input
+                type="text"
+                class="form-control"
+                :value="selected_ticket?.ticket_number"
+                readonly
+            >
+
+        </div>
+
+
+        <!-- TO EMAIL -->
+
+        <div class="row mb-3">
+
+            <label class="col-sm-3 col-form-label">
+                [[ announcement_type === "DRBG"
+                    ? "ER Emails"
+                    : "DR Emails" ]]
+            </label>
+
+            <div class="col-sm-9">
+
+                <select
+                    class="form-select"
+                    :class="{ 'is-invalid': announcement_to_email_error }"
+                    v-model="announcement_to_emails"
+                    @change="announcement_to_email_error = false"
+                >
+
+                    <option value="">
+                        -----------
+                    </option>
+
+                    <option
+                        v-for="contact in selected_ticket.user_contacts"
+                        :key="contact.group_email"
+                        :value="contact.group_email"
+                    >
+                        [[ contact.group_name ]]
+                    </option>
+
+                </select>
+
+                <div class="invalid-feedback">
+                    Please select
+                    [[ announcement_type === "DRBG" ? "ER" : "DR" ]]
+                    Email before submitting.
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- CC EMAIL -->
+
+        <div class="row mb-3">
+
+            <label class="col-sm-3 col-form-label">
+
+                [[ announcement_type === "DRBG"
+                    ? "ER CC Emails"
+                    : "DR CC Emails" ]]
+
+            </label>
+
+            <div class="col-sm-9">
+
+                <textarea
+                    class="form-control"
+                    placeholder="Enter emails as semicolon (;) separated if multiple"
+                    v-model="announcement_cc_emails"
+                ></textarea>
+
+            </div>
+
+        </div>
+
+
+        <!-- EMAIL TEMPLATE -->
+
+        <div class="row mb-3">
+
+            <label class="col-sm-3 col-form-label">
+                Email Template
+            </label>
+
+            <div class="col-sm-9">
+
+                <textarea
+                    class="form-control"
+                    v-model="announcement_email_template"
+                    :placeholder="
+                        announcement_type === 'ITCG'
+                            ? 'Enter Date like Thursday 5th December'
+                            : ''
+                    "
+                ></textarea>
+
+            </div>
+
+        </div>
+
+
+        <!-- COMMENT -->
+
+        <div class="row mb-3">
+
+            <label class="col-sm-3 col-form-label">
+                Comment
+            </label>
+
+            <div class="col-sm-9">
+
+                <textarea
+                    class="form-control"
+                    v-model="confirm_comment"
+                ></textarea>
+
+            </div>
+
+        </div>
+
+
+        <!-- MAIL ATTACHMENTS -->
+
+        <div class="row mb-3">
+
+            <label class="col-sm-3 col-form-label">
+                Mail Attachments
+            </label>
+
+            <div class="col-sm-9">
+
+                <input
+                    type="file"
+                    multiple
+                    class="form-control"
+                    accept="image/*,application/pdf,.xlsx,.xls"
+                    id="announcement_mail_files"
+                >
+
+            </div>
+
+        </div>
+
+
+        <!-- SHAREPOINT ATTACHMENTS -->
+
+        <div class="row mb-3">
+
+            <label class="col-sm-3 col-form-label">
+                Sharepoint Attachments
+            </label>
+
+            <div class="col-sm-9">
+
+                <input
+                    type="file"
+                    multiple
+                    class="form-control"
+                    accept="image/*,application/pdf,.xlsx,.xls"
+                    id="announcement_sharepoint_files"
+                >
+
+                <small class="form-text text-muted">
+
+                    File will be uploaded to
+
+                    <a
+                        :href="selected_ticket?.link"
+                        target="_blank"
+                    >
+                        Sharepoint
+                    </a>
+
+                </small>
+
+            </div>
+
+        </div>
+
+    </template>
+
+
+    <template #footer>
+
+        <button
+            type="button"
+            class="btn btn-primary"
+            :disabled="loading"
+            @click="confirm_announcement()"
+        >
+
+            <span
+                v-if="loading"
+                class="spinner-border spinner-border-sm me-1"
+                role="status"
+            ></span>
+
+            <span v-if="!loading">
+                Confirm
+            </span>
+
+            <span v-else>
+                Processing...
+            </span>
+
+        </button>
+
+    </template>
+
+</modal-dialog>
+
+
+async open_announcement_modal(type) {
+
+    const config = this.announcement_config[type];
+
+    if (!config) {
+        return;
+    }
+
+    this.loading = true;
+
+    this.announcement_type = type;
+
+    const contacts = await this.load_user_contacts(
+        config.user_type
+    );
+
+    if (!contacts) {
+        this.loading = false;
+        return;
+    }
+
+    this.selected_ticket.user_contacts = contacts;
+
+    this.reset_announcement();
+
+    this.show_announcement_modal = true;
+
+    this.loading = false;
+},
+
+
+reset_announcement() {
+
+    this.announcement_to_emails = "";
+    this.announcement_cc_emails = "";
+    this.announcement_email_template = "";
+    this.announcement_to_email_error = false;
+    this.confirm_comment = "";
+
+    const mailFiles = document.getElementById(
+        "announcement_mail_files"
+    );
+
+    const sharepointFiles = document.getElementById(
+        "announcement_sharepoint_files"
+    );
+
+    if (mailFiles) {
+        mailFiles.value = "";
+    }
+
+    if (sharepointFiles) {
+        sharepointFiles.value = "";
+    }
+},
+
+close_announcement_modal() {
+
+    if (this.loading) {
+        return;
+    }
+
+    this.show_announcement_modal = false;
+
+    this.announcement_type = "";
+
+    this.reset_announcement();
+},
+
+
+validate_announcement_cc_emails() {
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    let ccEmails = this.announcement_cc_emails;
+
+    if (!ccEmails) {
+        return true;
+    }
+
+    ccEmails = ccEmails.replace(/\n/g, "").trim();
+
+    this.announcement_cc_emails = ccEmails;
+
+    const hasSemicolon = ccEmails.includes(";");
+
+    const hasMultipleEmails =
+        (ccEmails.match(/@/g) || []).length > 1;
+
+    if (hasMultipleEmails && !hasSemicolon) {
+
+        this.show_notification(
+            "Please ensure multiple email addresses are separated by semicolons (;) and resubmit the form with a valid format."
+        );
+
+        return false;
+    }
+
+    const emails = ccEmails
+        .split(";")
+        .map(email => email.trim())
+        .filter(email => email !== "");
+
+    for (const email of emails) {
+
+        if (!emailRegex.test(email)) {
+
+            this.show_notification(
+                `The email address '${email}' is not in a valid format. Kindly correct it and resubmit the form.`
+            );
+
+            return false;
+        }
+    }
+
+    return true;
+},
+
+
+async build_announcement_form_data() {
+
+    const type = this.announcement_type;
+
+    if (!type) {
+        return null;
+    }
+
+    const config = this.announcement_config[type];
+
+    const formData = new FormData();
+
+    formData.append(
+        "ticket_number",
+        this.selected_ticket.ticket_number
+    );
+
+    formData.append(
+        "comment",
+        this.confirm_comment || ""
+    );
+
+    formData.append(
+        `${type.toLowerCase()}_to_emails`,
+        this.announcement_to_emails
+    );
+
+    formData.append(
+        `${type.toLowerCase()}_cc_emails`,
+        this.announcement_cc_emails || ""
+    );
+
+    formData.append(
+        `${type.toLowerCase()}_email_template`,
+        this.announcement_email_template || ""
+    );
+
+
+    let status = config.completed_status;
+
+
+    if (
+        type === "DRBG" &&
+        this.selected_ticket.announcement_choice !== "DRBG"
+    ) {
+        status = config.next_status;
+    }
+
+    formData.append(
+        "status",
+        status
+    );
+
+
+    // Mail attachments
+
+    const mailInput = document.getElementById(
+        "announcement_mail_files"
+    );
+
+    if (mailInput?.files?.length) {
+
+        for (const file of mailInput.files) {
+
+            formData.append(
+                "Upload_files",
+                file
+            );
+
+        }
+
+    }
+
+
+    // DRBG Excel
+
+    if (type === "DRBG") {
+
+        const drbgFile =
+            this.prepare_drbg_announcement_excel();
+
+        if (drbgFile) {
+
+            formData.append(
+                "Upload_files",
+                drbgFile
+            );
+
+        }
+
+    }
+
+
+    // ITCG RSP image
+
+    if (type === "ITCG") {
+
+        const rsp_cal_image =
+            await this.get_rsp_calculation_image();
+
+        if (rsp_cal_image) {
+
+            formData.append(
+                "Upload_files",
+                rsp_cal_image
+            );
+
+        }
+
+    }
+
+    return formData;
+},
+
+confirm_announcement()
+
+async confirm_announcement() {
+
+    const type = this.announcement_type;
+
+    if (!type) {
+        return;
+    }
+
+    const config = this.announcement_config[type];
+
+    this.loading = true;
+
+    this.announcement_to_email_error =
+        !this.announcement_to_emails;
+
+    if (this.announcement_to_email_error) {
+
+        this.loading = false;
+
+        return;
+    }
+
+
+    if (this.announcement_cc_emails) {
+
+        const isValid =
+            this.validate_announcement_cc_emails();
+
+        if (!isValid) {
+
+            this.loading = false;
+
+            return;
+        }
+
+        this.announcement_cc_emails =
+            this.announcement_cc_emails
+                .split(";")
+                .map(email => email.trim())
+                .filter(email => email !== "")
+                .join(";");
+    }
+
+
+    const formData =
+        await this.build_announcement_form_data();
+
+
+    await this.upload_announcement_to_sharepoint();
+
+
+    await postFormData(
+        this.api_endpoints.ticketstatus,
+        formData
+    )
+        .then(result => {
+
+            if (result.ok) {
+                return result.json();
+            }
+
+            return Promise.reject(result);
+
+        })
+        .then(() => {
+
+            const announcementChoice =
+                this.selected_ticket.announcement_choice;
+
+            let message =
+                config.success_message;
+
+
+            this.close_announcement_modal();
+
+            this.loading = false;
+
+            this.update_triggered =
+                !this.update_triggered;
+
+
+            if (
+                type === "DRBG" &&
+                announcementChoice === "DRBG"
+            ) {
+
+                message +=
+                    " Submitting price setup details for PM validation.";
+
+                this.show_notification(message);
+
+                return this.update_pm_to_validate();
+
+            }
+
+
+            if (type === "ITCG") {
+
+                message +=
+                    " Submitting price setup details for PM validation.";
+
+                this.show_notification(message);
+
+                return this.update_pm_to_validate();
+
+            }
+
+
+            this.show_notification(message);
+
+        })
+        .catch(error => {
+
+            this.display_error(error);
+
+            this.loading = false;
+
+            this.confirm_comment = "";
+
+        });
+},
+
+
+async upload_announcement_to_sharepoint() {
+
+    const fileInputIds = [
+        "announcement_mail_files",
+        "announcement_sharepoint_files"
+    ];
+
+    const allFiles = [];
+
+    fileInputIds.forEach(id => {
+
+        const input =
+            document.getElementById(id);
+
+        if (input?.files?.length) {
+
+            for (const file of input.files) {
+
+                if (file?.name) {
+                    allFiles.push(file);
+                }
+
+            }
+
+        }
+
+    });
+
+
+    const base_url =
+        "{{ site_address|escapejs }}{{ library|escapejs }}";
+
+    const path =
+        this.selected_ticket.link.substring(
+            base_url.length + 1
+        );
+
+    const upload_url =
+        "{{ sharepoint_upload_endpoint|escapejs }}";
+
+
+    for (const file of allFiles) {
+
+        await fetch(upload_url, {
+            method: "POST",
+            body: file,
+            headers: {
+                "site_address": "{{ site_address|escapejs }}",
+                "library": "{{ library|escapejs }}",
+                "path": path,
+                "filename": file.name
+            }
+        })
+        .then(response => {
+
+            if (response.ok) {
+                return response;
+            }
+
+            return Promise.reject(response);
+
+        })
+        .catch(error_response => {
+
+            let message =
+                "Your Price Setup is completed by Sales Ops Team, however an error occured during the attachment upload to Sharepoint!";
+
+            message +=
+                " Please contact support team or you can manually upload the contract file to the url: " +
+                base_url +
+                path;
+
+            this.show_notification(message);
+
+        });
+
+    }
+},
+
+
+
+
+
+
+======================================
 show_ticket_action_modal: false,
 ticket_action_loading: false,
 
