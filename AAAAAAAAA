@@ -1,3 +1,287 @@
+<modal-dialog v-model="show_drbg_modal">
+
+    <template #header>
+        <h5 class="modal-title">
+            Please confirm if you want to send the ER Announcement ?
+
+            <span
+                class="spinner-border text-primary"
+                :style="loading ? 'display: inline-block;' : 'display: none;'">
+            </span>
+        </h5>
+    </template>
+
+    <template #body>
+
+        <div>
+            <p>
+                Please complete uploading the price list data to the Oracle
+                master database, and then proceed to send the ER Announcement notification.
+            </p>
+        </div>
+
+        <div>
+            <p>
+                Ticket Number:
+                <span>[[ selected_ticket.ticket_number ]]</span>
+            </p>
+        </div>
+
+        <form @submit.prevent="confirm">
+
+            <div class="row mb-3">
+                <label
+                    class="col-sm-2 col-form-label"
+                    for="drbg_emalis"
+                >
+                    ER Emails
+                </label>
+
+                <div class="col-sm-10">
+
+                    <select
+                        class="form-select"
+                        :class="{ 'is-invalid': drbg_to_email_error }"
+                        id="drbg_emalis"
+                        v-model="drbg_to_emails"
+                        @change="drbg_to_email_error = false"
+                    >
+
+                        <option value="">
+                            -----------
+                        </option>
+
+                        <option
+                            v-for="contact in selected_ticket.user_contacts"
+                            :key="contact.group_email"
+                            :value="contact.group_email"
+                        >
+                            [[ contact.group_name ]]
+                        </option>
+
+                    </select>
+
+                    <div class="invalid-feedback">
+                        Please select ER Email before submitting.
+                    </div>
+
+                </div>
+            </div>
+
+
+            <div class="row mb-3">
+
+                <label
+                    class="col-sm-2 col-form-label"
+                    for="drbguser_emalis"
+                >
+                    ER CC Emails
+                </label>
+
+                <div class="col-sm-10">
+
+                    <textarea
+                        class="form-control"
+                        type="text"
+                        placeholder="Enter emails as semicolon (;) separated if multiple"
+                        id="drbguser_emalis"
+                        v-model="drbg_cc_emails"
+                    ></textarea>
+
+                </div>
+
+            </div>
+
+
+            <div class="row mb-3">
+
+                <label
+                    class="col-sm-2 col-form-label"
+                    for="drbg_email_template"
+                >
+                    Email Template
+                </label>
+
+                <div class="col-sm-10">
+
+                    <textarea
+                        class="form-control"
+                        type="text"
+                        id="drbg_email_template"
+                        v-model="drbg_email_template"
+                    ></textarea>
+
+                </div>
+
+            </div>
+
+
+            <div class="row mb-3">
+
+                <label
+                    class="col-sm-2 col-form-label"
+                    for="setup_comment"
+                >
+                    Comment
+                </label>
+
+                <div class="col-sm-10">
+
+                    <textarea
+                        class="form-control"
+                        type="text"
+                        id="setup_comment"
+                        v-model="confirm_comment"
+                    ></textarea>
+
+                </div>
+
+            </div>
+
+
+            <div class="row mb-3">
+
+                <label
+                    for="drbg_files"
+                    class="col-sm-2 col-form-label"
+                >
+                    Mail Attachments
+                </label>
+
+                <div class="col-sm-10">
+
+                    <input
+                        type="file"
+                        multiple
+                        class="form-control"
+                        accept="image/*,application/pdf,.xlsx,.xls"
+                        id="drbg_files"
+                    >
+
+                </div>
+
+            </div>
+
+
+            <div class="row mb-3">
+
+                <label
+                    for="drbg_sharepoint_files"
+                    class="col-sm-2 col-form-label"
+                >
+                    Sharepoint Attachments
+                </label>
+
+                <div class="col-sm-10">
+
+                    <input
+                        type="file"
+                        multiple
+                        class="form-control"
+                        accept="image/*,application/pdf,.xlsx,.xls"
+                        id="drbg_sharepoint_files"
+                    >
+
+                    <small class="form-text text-muted">
+                        File will be uploaded to
+                        <a
+                            :href="selected_ticket.link"
+                            target="_blank"
+                        >
+                            Sharepoint
+                        </a>
+                    </small>
+
+                </div>
+
+            </div>
+
+        </form>
+
+    </template>
+
+
+    <template #footer>
+
+        <button
+            type="button"
+            class="btn btn-secondary"
+            :disabled="loading"
+            @click="close_window()"
+        >
+            Cancel
+        </button>
+
+        <button
+            type="button"
+            class="btn btn-primary"
+            :disabled="loading"
+            @click="confirm()"
+        >
+
+            <span
+                v-if="loading"
+                class="spinner-border spinner-border-sm me-1"
+                role="status"
+            ></span>
+
+            <span v-if="!loading">
+                Confirm
+            </span>
+
+            <span v-else>
+                Processing...
+            </span>
+
+        </button>
+
+    </template>
+
+</modal-dialog>
+
+
+<notification-dialog
+    v-model="show_notification_dialog"
+    :message="notification_message"
+>
+</notification-dialog>
+
+
+data() {
+    return {
+        selected_ticket: selected_ticket,
+        confirm_comment: null,
+        drbg_to_emails: "",
+        drbg_cc_emails: null,
+        drbg_email_template: null,
+        loading: false,
+        drbg_to_email_error: false,
+        show_notification_dialog: false,
+        notification_message: "",
+
+        show_drbg_modal: false,
+    }
+},
+
+close_window() {
+    this.show_drbg_modal = false;
+},
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 <modal-dialog v-model="show_ticket_action_modal">
 
     <template #header>
