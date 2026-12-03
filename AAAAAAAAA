@@ -1,3 +1,89 @@
+show_ticket_action_modal: false,
+ticket_action_loading: false,
+
+show_drbg_modal: false,
+show_itcg_modal: false,
+
+drbg_to_emails: "",
+drbg_cc_emails: "",
+drbg_email_template: "",
+drbg_to_email_error: false,
+
+itcg_to_emails: "",
+itcg_cc_emails: "",
+itcg_email_template: "",
+itcg_to_email_error: false,
+
+confirm_comment: "",
+
+announcement_config: {
+    DRBG: {
+        modal: "show_drbg_modal",
+        to_email: "drbg_to_emails",
+        cc_email: "drbg_cc_emails",
+        email_template: "drbg_email_template",
+        email_error: "drbg_to_email_error",
+        comment: "confirm_comment",
+        mail_files: "drbg_files",
+        sharepoint_files: "drbg_sharepoint_files",
+        completed_status: "DRBG_ANNOUNCEMENTS_COMPLETED",
+        next_status: "PENDING_ITCG_ANNOUNCEMENTS",
+        success_message:
+            "The ER announcement email has been successfully sent to all ER users."
+    },
+
+    ITCG: {
+        modal: "show_itcg_modal",
+        to_email: "itcg_to_emails",
+        cc_email: "itcg_cc_emails",
+        email_template: "itcg_email_template",
+        email_error: "itcg_to_email_error",
+        comment: "confirm_comment",
+        mail_files: "itcg_files",
+        sharepoint_files: "itcg_sharepoint_files",
+        completed_status: "ITCG_ANNOUNCEMENTS_COMPLETED",
+        next_status: "PENDING_PM_VALIDATION",
+        success_message:
+            "The DR announcement email has been successfully sent to all DR users."
+    }
+},
+
+open_ticket_level_action(action) {
+    if (!action) {
+        return;
+    }
+
+    if (action.type === "GENERIC_MODAL") {
+        this.ticket_action = {
+            label: action.label,
+            class: action.class,
+            title: action.title,
+            target_status: action.target_status,
+            comment: "",
+            files: [],
+        };
+
+        this.show_ticket_action_modal = true;
+        return;
+    }
+
+    if (["DRBG", "ITCG"].includes(action.type)) {
+        this.open_announcement_modal(action.type);
+        return;
+    }
+},
+
+
+
+
+
+
+
+
+
+
+
+
 async load_user_contacts(user_type) {
     return fetch(
         this.api_endpoints.contactemails +
