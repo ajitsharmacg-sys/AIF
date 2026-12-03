@@ -1,3 +1,31 @@
+if (
+    type === "DRBG" &&
+    announcementChoice === "DRBG"
+) {
+    message += " Submitting price setup details for PM validation.";
+    this.show_notification(message);
+    return this.update_pm_to_validate();
+}
+
+if (type === "ITCG") {
+    if (
+        announcementChoice === "ITCG" ||
+        announcementChoice === "ITCG_DRBG"
+    ) {
+        message += " Submitting price setup details for PM validation.";
+        this.show_notification(message);
+        return this.update_pm_to_validate();
+    }
+
+    this.show_notification(message);
+    return;
+}
+
+this.show_notification(message);
+
+
+
+
 is_update_er_action(ticket, current_status) {
     return (
         current_status === "PENDING_SETUP" &&
