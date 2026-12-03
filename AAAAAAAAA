@@ -1,3 +1,305 @@
+<modal-dialog v-model="show_itcg_modal">
+
+    <template #header>
+        <h5 class="modal-title">
+            Please confirm if you want to send the DR Announcement ?
+
+            <span
+                class="spinner-border text-primary"
+                :style="loading ? 'display: inline-block;' : 'display: none;'">
+            </span>
+        </h5>
+    </template>
+
+    <template #body>
+
+        <div
+            v-if="selected_ticket?.is_annoucement &&
+                  selected_ticket?.announcement_choice === 'ITCG'"
+        >
+            <p>
+                Please complete uploading the price list data to the Oracle
+                master database, and then send the DR Announcement notification.
+            </p>
+        </div>
+
+        <div>
+            <p>
+                Ticket Number:
+                <span>[[ selected_ticket.ticket_number ]]</span>
+            </p>
+        </div>
+
+        <div class="row mb-3">
+
+            <label
+                class="col-sm-2 col-form-label"
+                for="itcg_emalis"
+            >
+                DR Emails
+            </label>
+
+            <div class="col-sm-10">
+
+                <select
+                    class="form-select"
+                    :class="{ 'is-invalid': itcg_to_email_error }"
+                    id="itcg_emalis"
+                    v-model="itcg_to_emails"
+                    @change="itcg_to_email_error = false"
+                >
+
+                    <option value="">
+                        -----------
+                    </option>
+
+                    <option
+                        v-for="contact in selected_ticket.user_contacts"
+                        :key="contact.group_email"
+                        :value="contact.group_email"
+                    >
+                        [[ contact.group_name ]]
+                    </option>
+
+                </select>
+
+                <div class="invalid-feedback">
+                    Please select DR Email before submitting.
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="row mb-3">
+
+            <label
+                class="col-sm-2 col-form-label"
+                for="itcg_emails_cc"
+            >
+                DR CC Emails
+            </label>
+
+            <div class="col-sm-10">
+
+                <textarea
+                    class="form-control"
+                    placeholder="Enter emails as semicolon (;) separated if multiple"
+                    id="itcg_emails_cc"
+                    v-model="itcg_cc_emails"
+                ></textarea>
+
+            </div>
+
+        </div>
+
+
+        <div class="row mb-3">
+
+            <label
+                class="col-sm-2 col-form-label"
+                for="itcg_email_template"
+            >
+                Email Template
+            </label>
+
+            <div class="col-sm-10">
+
+                <textarea
+                    class="form-control"
+                    placeholder="Enter Date like 'Thursday 5th December'"
+                    id="itcg_email_template"
+                    v-model="itcg_email_template"
+                ></textarea>
+
+            </div>
+
+        </div>
+
+
+        <div class="row mb-3">
+
+            <label
+                class="col-sm-2 col-form-label"
+                for="setup_comment"
+            >
+                Comment
+            </label>
+
+            <div class="col-sm-10">
+
+                <textarea
+                    class="form-control"
+                    id="setup_comment"
+                    v-model="confirm_comment"
+                ></textarea>
+
+            </div>
+
+        </div>
+
+
+        <div class="row mb-3">
+
+            <label
+                for="itcg_files"
+                class="col-sm-2 col-form-label"
+            >
+                Mail Attachments
+            </label>
+
+            <div class="col-sm-10">
+
+                <input
+                    type="file"
+                    multiple
+                    class="form-control"
+                    accept="image/*,application/pdf,.xlsx,.xls"
+                    id="itcg_files"
+                >
+
+            </div>
+
+        </div>
+
+
+        <div class="row mb-3">
+
+            <label
+                for="itcg_sharepoint_files"
+                class="col-sm-2 col-form-label"
+            >
+                Sharepoint Attachments
+            </label>
+
+            <div class="col-sm-10">
+
+                <input
+                    type="file"
+                    multiple
+                    class="form-control"
+                    accept="image/*,application/pdf,.xlsx,.xls"
+                    id="itcg_sharepoint_files"
+                >
+
+                <small class="form-text text-muted">
+                    File will be uploaded to
+                    <a
+                        :href="selected_ticket.link"
+                        target="_blank"
+                    >
+                        Sharepoint
+                    </a>
+                </small>
+
+            </div>
+
+        </div>
+
+    </template>
+
+
+    <template #footer>
+
+        <button
+            type="button"
+            class="btn btn-secondary"
+            :disabled="loading"
+            @click="close_window()"
+        >
+            Cancel
+        </button>
+
+        <button
+            type="button"
+            class="btn btn-primary"
+            :disabled="loading"
+            @click="confirm()"
+        >
+
+            <span
+                v-if="loading"
+                class="spinner-border spinner-border-sm me-1"
+                role="status"
+            ></span>
+
+            <span v-if="!loading">
+                Confirm
+            </span>
+
+            <span v-else>
+                Processing...
+            </span>
+
+        </button>
+
+    </template>
+
+</modal-dialog>
+
+
+<notification-dialog
+    v-model="show_notification_dialog"
+    :message="notification_message"
+>
+</notification-dialog>
+
+
+data() {
+    return {
+        selected_ticket: selected_ticket,
+        confirm_comment: null,
+        itcg_cc_emails: null,
+        itcg_to_emails: "",
+        itcg_email_template: null,
+        loading: false,
+        itcg_to_email_error: false,
+
+        show_itcg_modal: false,
+
+        show_notification_dialog: false,
+        notification_message: "",
+    }
+},
+
+close_window() {
+    this.show_itcg_modal = false;
+},
+
+show_modal(view_id) {
+
+    if (view_id === "update_itcg") {
+        window.update_itcg._instance.proxy.show_itcg_modal = true;
+        return;
+    }
+
+    if (view_id === "update_drbg") {
+        window.update_drbg._instance.proxy.show_drbg_modal = true;
+        return;
+    }
+
+    const modal = document.getElementById(view_id);
+
+    if (modal) {
+        modal.classList.add("show");
+        modal.style.display = "block";
+    }
+},
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 <modal-dialog v-model="show_drbg_modal">
 
     <template #header>
