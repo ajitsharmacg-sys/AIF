@@ -1,3 +1,15 @@
+if (type === "ITCG") {
+    if (announcementChoice === "ITCG") {
+        message += " Submitting price setup details for PM validation.";
+        this.show_notification(message);
+        return this.update_pm_to_validate();
+    }
+
+    this.show_notification(message);
+    return;
+}
+
+
 show_announcement_modal: false,
 
 announcement_type: "",
