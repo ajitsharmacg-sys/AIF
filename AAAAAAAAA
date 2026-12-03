@@ -1,4 +1,13 @@
 <section
+    v-if="show_drbg_modal"
+    class="modal fade show"
+    id="update_drbg"
+    tabindex="-1"
+    style="display: block;"
+    aria-modal="true"
+>
+
+<section
     class="modal fade"
     id="update_drbg"
     tabindex="-1"
