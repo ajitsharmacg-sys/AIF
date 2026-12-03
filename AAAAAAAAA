@@ -1,100 +1,130 @@
-close_window() {
-    const modalElement = document.getElementById("update_drbg");
+<modal-dialog v-model="show_ticket_action_modal">
 
-    if (modalElement) {
-        modalElement.classList.remove("show");
-        modalElement.style.display = "none";
-    }
-},
+    <template #header>
+        <h5 class="modal-title">
+            [[ ticket_action.title ]]
+        </h5>
+    </template>
 
+    <template #body>
 
+        <div class="mb-3">
+            <label class="form-label fw-semibold">
+                Ticket Number
+            </label>
 
-<section
-    v-if="show_drbg_modal"
-    class="modal fade show"
-    id="update_drbg"
-    tabindex="-1"
-    style="display: block;"
-    aria-modal="true"
->
+            <input
+                type="text"
+                class="form-control"
+                :value="selected_ticket?.ticket_number"
+                readonly
+            >
+        </div>
 
-<section
-    class="modal fade"
-    id="update_drbg"
-    tabindex="-1"
-    :class="{ show: show_drbg_modal }"
-    :style="show_drbg_modal ? 'display: block;' : 'display: none;'"
-    :aria-hidden="!show_drbg_modal"
->
+        <div class="mb-3">
+            <label
+                for="ticket_action_comment"
+                class="form-label fw-semibold"
+            >
+                Comment
+            </label>
 
-data() {
-    return {
-        selected_ticket: selected_ticket,
-        confirm_comment: null,
-        drbg_to_emails: "",
-        drbg_cc_emails: null,
-        drbg_email_template: null,
-        loading: false,
-        drbg_to_email_error: false,
+            <textarea
+                id="ticket_action_comment"
+                class="form-control"
+                rows="4"
+                v-model="ticket_action.comment"
+                placeholder="Enter your comment"
+                :disabled="ticket_action_loading"
+            ></textarea>
+        </div>
 
-        // Controls DRBG modal
-        show_drbg_modal: false,
+        <div class="mb-3">
+            <label
+                for="ticket_action_files"
+                class="form-label fw-semibold"
+            >
+                Attachments
+            </label>
 
-        show_notification_dialog: false,
-        notification_message: "",
-    }
-},
+            <input
+                id="ticket_action_files"
+                type="file"
+                multiple
+                class="form-control"
+                accept="image/*,application/pdf,.xlsx,.xls,.doc,.docx"
+                @change="handle_ticket_action_files"
+                :disabled="ticket_action_loading"
+            >
 
+            <small class="form-text text-muted">
+                You can select multiple files.
+            </small>
+        </div>
 
-open_window() {
-    this.show_drbg_modal = true;
-},
+        <div
+            v-if="ticket_action.files?.length"
+            class="mb-3"
+        >
+            <label class="form-label fw-semibold">
+                Selected Files
+            </label>
 
-close_window() {
-    this.show_drbg_modal = false;
-},
+            <ul class="list-group">
 
-methods: {
+                <li
+                    v-for="file in ticket_action.files"
+                    :key="file.name"
+                    class="list-group-item d-flex justify-content-between align-items-center"
+                >
+                    <span>
+                        [[ file.name ]]
+                    </span>
 
-    show_notification(message) {
-        this.notification_message = message;
-        this.show_notification_dialog = true;
-    },
+                    <small class="text-muted">
+                        [[ Math.round(file.size / 1024) ]] KB
+                    </small>
+                </li>
 
-    open_window() {
-        this.show_drbg_modal = true;
-    },
+            </ul>
+        </div>
 
-    close_window() {
-        this.show_drbg_modal = false;
-    },
+    </template>
 
-    display_error(error_response) {
-        ...
-    },
+    <template #footer>
 
-    <notification-dialog
-        v-model="show_notification_dialog"
-        :message="notification_message"
-    >
-    </notification-dialog>
+        <button
+            type="button"
+            class="btn btn-secondary btn-sm"
+            :disabled="ticket_action_loading"
+            @click="close_ticket_action_modal()"
+        >
+            Cancel
+        </button>
 
-</section>
+        <button
+            type="button"
+            :class="ticket_action.class"
+            :disabled="ticket_action_loading"
+            @click="submit_ticket_action()"
+        >
 
-<div
-    v-if="show_drbg_modal"
-    class="modal-backdrop fade show"
-></div>
+            <span
+                v-if="ticket_action_loading"
+                class="spinner-border spinner-border-sm me-1"
+                role="status"
+            ></span>
 
+            <span v-if="!ticket_action_loading">
+                [[ ticket_action.label ]]
+            </span>
 
-async handle_drbg_success(new_status) {
-    this.reset_all();
-    this.close_window();
+            <span v-else>
+                Processing...
+            </span>
 
-    const { announcement_choice, ticket_number } = this.selected_ticket;
+        </button>
 
-    ...
-}
+    </template>
 
-
-
+</modal-dialog>
