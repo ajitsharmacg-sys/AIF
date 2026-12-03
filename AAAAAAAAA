@@ -1,3 +1,14 @@
+close_window() {
+    const modalElement = document.getElementById("update_drbg");
+
+    if (modalElement) {
+        modalElement.classList.remove("show");
+        modalElement.style.display = "none";
+    }
+},
+
+
+
 <section
     v-if="show_drbg_modal"
     class="modal fade show"
