@@ -1,0 +1,80 @@
+<section
+    class="modal fade"
+    id="update_drbg"
+    tabindex="-1"
+    :class="{ show: show_drbg_modal }"
+    :style="show_drbg_modal ? 'display: block;' : 'display: none;'"
+    :aria-hidden="!show_drbg_modal"
+>
+
+data() {
+    return {
+        selected_ticket: selected_ticket,
+        confirm_comment: null,
+        drbg_to_emails: "",
+        drbg_cc_emails: null,
+        drbg_email_template: null,
+        loading: false,
+        drbg_to_email_error: false,
+
+        // Controls DRBG modal
+        show_drbg_modal: false,
+
+        show_notification_dialog: false,
+        notification_message: "",
+    }
+},
+
+
+open_window() {
+    this.show_drbg_modal = true;
+},
+
+close_window() {
+    this.show_drbg_modal = false;
+},
+
+methods: {
+
+    show_notification(message) {
+        this.notification_message = message;
+        this.show_notification_dialog = true;
+    },
+
+    open_window() {
+        this.show_drbg_modal = true;
+    },
+
+    close_window() {
+        this.show_drbg_modal = false;
+    },
+
+    display_error(error_response) {
+        ...
+    },
+
+    <notification-dialog
+        v-model="show_notification_dialog"
+        :message="notification_message"
+    >
+    </notification-dialog>
+
+</section>
+
+<div
+    v-if="show_drbg_modal"
+    class="modal-backdrop fade show"
+></div>
+
+
+async handle_drbg_success(new_status) {
+    this.reset_all();
+    this.close_window();
+
+    const { announcement_choice, ticket_number } = this.selected_ticket;
+
+    ...
+}
+
+
+
