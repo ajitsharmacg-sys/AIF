@@ -1,3 +1,82 @@
+async load_user_contacts(user_type) {
+    return fetch(
+        this.api_endpoints.contactemails +
+        "?user_type=" +
+        user_type
+    )
+        .then(response => {
+            if (response.ok) {
+                return response.json();
+            }
+
+            return Promise.reject(response);
+        })
+        .then(data => {
+            return data;
+        })
+        .catch(error_response => {
+            this.show_notification(
+                "Couldn't load user contact details..!"
+            );
+
+            return null;
+        });
+},
+
+async open_announcement_modal(type) {
+    const config = this.announcement_config[type];
+
+    if (!config) {
+        return;
+    }
+
+    this.loading = true;
+
+    const contacts = await this.load_user_contacts(type);
+
+    if (!contacts) {
+        this.loading = false;
+        return;
+    }
+
+    this.selected_ticket.user_contacts = contacts;
+
+    this[config.modal] = true;
+
+    this.loading = false;
+},
+
+
+async open_ticket_level_action(action) {
+    if (!action) {
+        return;
+    }
+
+    this.ticket_action = {
+        label: action.label,
+        class: action.class,
+        title: action.title,
+        target_status: action.target_status,
+        comment: "",
+        files: [],
+    };
+
+    if (action.type === "GENERIC_MODAL") {
+        this.show_ticket_action_modal = true;
+        return;
+    }
+
+    if (this.announcement_config[action.type]) {
+        await this.open_announcement_modal(action.type);
+    }
+},
+
+
+
+
+
+
+
 announcement_config: {
     DRBG: {
         modal: "show_drbg_modal",
