@@ -1,3 +1,135 @@
+async build_announcement_form_data() {
+    const type = this.announcement_type;
+
+    if (!type) {
+        return null;
+    }
+
+    const formData = new FormData();
+
+    const announcementChoice =
+        this.selected_ticket?.announcement_choice;
+
+    formData.append(
+        "ticket_number",
+        this.selected_ticket.ticket_number
+    );
+
+    formData.append(
+        "comment",
+        this.confirm_comment || ""
+    );
+
+    formData.append(
+        `${type.toLowerCase()}_to_emails`,
+        this.announcement_to_emails
+    );
+
+    formData.append(
+        `${type.toLowerCase()}_cc_emails`,
+        this.announcement_cc_emails || ""
+    );
+
+    formData.append(
+        `${type.toLowerCase()}_email_template`,
+        this.announcement_email_template || ""
+    );
+
+    let status = "";
+
+    /*
+     * DRBG = ER
+     */
+    if (type === "DRBG") {
+
+        /*
+         * ITCG_DRBG:
+         * ER is completed first.
+         * Move to ITCG announcement stage.
+         */
+        if (announcementChoice === "ITCG_DRBG") {
+            status = "PENDING_ITCG_ANNOUNCEMENTS";
+        }
+
+        /*
+         * DRBG only:
+         * ER is completed.
+         */
+        else if (announcementChoice === "DRBG") {
+            status = "DRBG_ANNOUNCEMENTS_COMPLETED";
+        }
+    }
+
+    /*
+     * ITCG = DR
+     */
+    else if (type === "ITCG") {
+
+        /*
+         * ITCG only:
+         * DR is completed.
+         */
+        if (announcementChoice === "ITCG") {
+            status = "ITCG_ANNOUNCEMENTS_COMPLETED";
+        }
+
+        /*
+         * ITCG_DRBG:
+         * ER was already completed.
+         * Now DR is completed.
+         */
+        else if (announcementChoice === "ITCG_DRBG") {
+            status = "ITCG_ANNOUNCEMENTS_COMPLETED";
+        }
+    }
+
+    formData.append("status", status);
+
+    /*
+     * Mail attachments
+     */
+    const mailInput = document.getElementById(
+        "announcement_mail_files"
+    );
+
+    if (mailInput?.files?.length) {
+        for (const file of mailInput.files) {
+            formData.append("Upload_files", file);
+        }
+    }
+
+    /*
+     * ER announcement Excel
+     */
+    if (type === "DRBG") {
+        const drbgFile = this.prepare_drbg_announcement_excel();
+
+        if (drbgFile) {
+            formData.append("Upload_files", drbgFile);
+        }
+    }
+
+    /*
+     * DR announcement RSP image
+     */
+    if (type === "ITCG") {
+        const rsp_cal_image =
+            await this.get_rsp_calculation_image();
+
+        if (rsp_cal_image) {
+            formData.append("Upload_files", rsp_cal_image);
+        }
+    }
+
+    return formData;
+},
+
+
+
+
+
+
+
 if (
     type === "DRBG" &&
     announcementChoice === "DRBG"
