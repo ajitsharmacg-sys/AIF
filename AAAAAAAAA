@@ -1,3 +1,45 @@
+async open_announcement_modal(type) {
+    const config = this.announcement_config[type];
+
+    if (!config) {
+        return;
+    }
+
+    this.loading = true;
+    this.announcement_type = type;
+
+    const announcement_name =
+        type === "DRBG" ? "ER" : "DR";
+
+    this.show_notification(
+        `Loading ${announcement_name} announcement details. Please wait...`
+    );
+
+    const contacts = await this.load_user_contacts(
+        config.user_type
+    );
+
+    if (!contacts) {
+        this.loading = false;
+        return;
+    }
+
+    this.selected_ticket.user_contacts = contacts;
+
+    this.reset_announcement();
+
+    this.show_announcement_modal = true;
+
+    this.loading = false;
+
+    // Close the loading notification
+    this.show_notification_dialog = false;
+}
+
+
+
+
+
 async build_announcement_form_data() {
     const type = this.announcement_type;
 
