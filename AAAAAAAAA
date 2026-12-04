@@ -1,3 +1,60 @@
+async export_to_excel(items) {
+
+    const rows = Array.isArray(items)
+        ? items
+        : (items?.results || []);
+
+    if (!rows.length) {
+        this.show_notification("No Price Setup Requests available to export.");
+        return;
+    }
+
+    const export_items = rows.map(item => ({
+        "Ticket Number": item.ticket_number || "",
+        "Last Updated Date": item.meta_edited_date || "",
+        "Subject": item.subject || "",
+        "Created By": item.meta_created_by
+            ? item.meta_created_by.split(",")[0].trim()
+            : "",
+        "Ticket Status": item.ticket_status
+            ? item.ticket_status.replaceAll("_", " ")
+            : ""
+    }));
+
+    const workbook = utils.book_new();
+
+    const worksheet = utils.json_to_sheet(export_items);
+
+    worksheet["!cols"] = [
+        { wch: 22 },
+        { wch: 20 },
+        { wch: 40 },
+        { wch: 25 },
+        { wch: 35 }
+    ];
+
+    utils.book_append_sheet(
+        workbook,
+        worksheet,
+        "Price Setup Requests"
+    );
+
+    writeFile(
+        workbook,
+        "Price_Setup_Requests.xlsx"
+    );
+},
+
+@export-excel="(items) => { export_to_excel(items); }"
+
+
+
+
+
+
+
+
+
 async open_announcement_modal(type) {
     const config = this.announcement_config[type];
 
