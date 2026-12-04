@@ -1,3 +1,36 @@
+## Title
+**Price Setup Request – New Architecture Implementation**
+
+## Description
+
+This PR introduces the new architecture implementation for the Price Setup Request application.
+
+### Key Changes
+- Implemented the new Price Setup Request architecture.
+- Updated the frontend components and API integration.
+- Updated request listing, ticket details, and line-item handling.
+- Implemented form validation and Save Draft functionality.
+- Updated request status handling and related workflows.
+- Improved request sorting and modification-date handling.
+- Updated related backend APIs and serializers.
+
+### Master Branch Synchronization
+- Merged the latest changes from `master` into `price_setup_request_newarch`.
+- Resolved any merge-related changes and synchronized the feature branch with the latest master code.
+
+### Testing
+- Local validation and testing to be performed before deployment.
+- Regression testing recommended for existing application functionality.
+
+### Branch Details
+- **Source:** `price_setup_request_newarch`
+- **Target:** `master`
+
+
+
+
+
+
 with transaction.atomic():
 
     for intermediate_status in get_intermediate_statuses(ticket, target_status):
