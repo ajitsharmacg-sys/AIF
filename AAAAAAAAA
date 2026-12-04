@@ -1,3 +1,73 @@
+validate_forms() {
+
+    this.pricelist = [];
+
+    // 1. Validate header fields.
+    // Only Subject is required in the header.
+    const mainform = document.getElementById("form");
+
+    if (!mainform || !mainform.reportValidity()) {
+        return false;
+    }
+
+    // 2. Validate Email CC only when provided.
+    if (
+        this.selected_ticket.email_cc &&
+        this.selected_ticket.email_cc.trim() !== ""
+    ) {
+        if (!this.validate_cc_emails(this.selected_ticket)) {
+            return false;
+        }
+    }
+
+    // 3. At least one line item is required.
+    if (this.lines.length === 0) {
+        this.show_notification(
+            "No lines are present. Please enter at least one line."
+        );
+        return false;
+    }
+
+    // 4. Validate line-item required fields.
+    const lineform = document.getElementById("line_form");
+
+    if (!lineform || !lineform.reportValidity()) {
+        return false;
+    }
+
+    // 5. Validate price list.
+    this.validate_pricelist(this.lines);
+
+    if (!this.validate_transfer_price()) {
+        return false;
+    }
+
+    if (!this.is_date_valid_for_pricelist(this.selected_ticket)) {
+        return false;
+    }
+
+    if (!this.validate_negative_pricelist(this.lines)) {
+        return false;
+    }
+
+    if (!this.validate_ecom_elp_price(this.selected_ticket)) {
+        return false;
+    }
+
+    if (this.hasDuplicateMercuries(this.lines)) {
+        return false;
+    }
+
+    return true;
+},
+
+
+
+
+
+
+
+
 <div class="col-sm-9">
     <textarea
         class="form-control"
