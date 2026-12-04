@@ -1,3 +1,48 @@
+with transaction.atomic():
+
+    for intermediate_status in get_intermediate_statuses(ticket, target_status):
+        TicketStatus.objects.create(
+            ticket_number=ticket,
+            status=intermediate_status,
+            comment=comment,
+            meta_created_by=self.request.user,
+        )
+
+    instance = serializer.save(
+        ticket_number=ticket,
+        status=target_status,
+        comment=comment,
+        meta_created_by=self.request.user,
+    )
+
+    # Update parent ticket modification details
+    ticket.meta_edited_by = self.request.user
+    ticket.meta_edited_date = timezone.now()
+    ticket.save(update_fields=[
+        "meta_edited_by",
+        "meta_edited_date"
+    ])
+
+    handle_announcement_emails(
+        self.request,
+        ticket,
+        target_status,
+        attachments,
+    )
+
+    handle_pm_or_salesops_emails(
+        self.request,
+        ticket,
+        instance,
+        target_status,
+        comment,
+        attachments,
+    )
+
+
+
+
+
 validate_forms() {
 
     this.pricelist = [];
