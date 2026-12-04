@@ -1,3 +1,18 @@
+<div class="col-sm-9">
+    <textarea
+        class="form-control"
+        v-model="announcement_email_template"
+        :placeholder="
+            announcement_type === 'ITCG' &&
+            ['ITCG', 'ITCG_DRBG'].includes(selected_ticket?.announcement_choice)
+                ? 'Enter Date like Thursday 5th December'
+                : ''
+        "
+    ></textarea>
+</div>
+
+
+
 async export_to_excel(items) {
 
     const rows = Array.isArray(items)
